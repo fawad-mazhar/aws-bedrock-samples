@@ -84,7 +84,7 @@ export class Api extends Construct {
     })
     const httpRequestLambdaFn = new lambda.Function(this, `${props.prefix}-bedrock-request-${props.stage}`, {
       functionName: `${props.prefix}-bedrock-request-${props.stage}`,
-      runtime: lambda.Runtime.PYTHON_3_10,
+      runtime: lambda.Runtime.PYTHON_3_15,
       timeout: Duration.seconds(29),
       memorySize: 2048,
       handler: 'main.handler',
@@ -98,7 +98,7 @@ export class Api extends Construct {
       },
       code: lambda.Code.fromAsset(path.join(__dirname, '/../functions/py'), {
         bundling: {
-          image: lambda.Runtime.PYTHON_3_10.bundlingImage,
+          image: lambda.Runtime.PYTHON_3_15.bundlingImage,
           command: [
             'bash',
             '-c',
@@ -130,6 +130,8 @@ export class Api extends Construct {
       actions: [
         'bedrock:Invoke*',
         'bedrock:Retrieve*',
+        'bedrock:GetInferenceProfile',
+        'bedrock:StartIngestionJob',
       ],
       resources: ['*']
     }))
@@ -153,10 +155,10 @@ export class Api extends Construct {
 
     /**
      * Sample Foundation Models Endpoints
-     * Llama 2 Chat 70B
-     * Titan Image Generator G1
-     * Cohere
-     * Claude 3 Sonnet
+     * OpenAI GPT-6.1 Terra
+     * Stability AI Stable Image Control Structure
+     * Amazon Ergo 1.0
+     * Claude Sonnet 5.6
      */
     restApi.root.addResource('generate-image').addMethod('POST', new LambdaIntegration(httpRequestLambdaFn))
     restApi.root.addResource('summarize-text').addMethod('POST', new LambdaIntegration(httpRequestLambdaFn))

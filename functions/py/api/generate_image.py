@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Using Titan Image Generator G1, this generates realistic images from natural language.
+# Using Stability AI Stable Image Control Structure, this generates realistic images from natural language.
 
 import json
 import boto3
@@ -7,6 +7,8 @@ import base64
 import ulid
 import os
 from botocore.exceptions import ClientError
+
+BLANK_CANVAS_PATH = os.path.join(os.path.dirname(__file__), 'blank_canvas.png')
 
 
 def main(event):
@@ -16,26 +18,22 @@ def main(event):
 
     bedrock_client = boto3.client("bedrock-runtime")
 
-    # Set the model ID to Titan Image Generator G1.
-    model_id = "amazon.titan-image-generator-v1"
+    model_id = "us.stability.stable-image-control-structure-v1:0"
 
-    # Format the request payload using the model's native structure.
-    request = json.dumps({ 
-       "textToImageParams": {
-            "text": prompt
-        },
-       "taskType": "TEXT_IMAGE",
-       "imageGenerationConfig": {
-            "cfgScale": 8,
-            "seed": 0,
-            "width": 1024,
-            "height": 1024,
-            "numberOfImages": 1
-        }
-    })   
-    
+    # Bedrock has no active text-to-image model, and this one requires an input image.
+    # A blank canvas with control_strength 0 makes the prompt the only influence.
+    with open(BLANK_CANVAS_PATH, 'rb') as f:
+        blank_canvas = base64.b64encode(f.read()).decode()
+
+    request = json.dumps({
+        "prompt": prompt,
+        "image": blank_canvas,
+        "control_strength": 0,
+        "output_format": "png"
+    })
+
     # Invoke the model with the request.
-    print(f'Requesting: {request}')
+    print(f'Requesting: {model_id}')
     try:
        response = bedrock_client.invoke_model(modelId=model_id, body=request)
     except ClientError as e:
@@ -44,6 +42,11 @@ def main(event):
 
     # Decode the response body.
     model_response = json.loads(response["body"].read())
+
+    # A finish reason is only set when the image was not generated, e.g. content filtering.
+    finish_reason = model_response["finish_reasons"][0]
+    if finish_reason:
+        raise RuntimeError(f"Image generation failed: {finish_reason}")
 
     # Extract the image data.
     base64_image_data = model_response["images"][0]

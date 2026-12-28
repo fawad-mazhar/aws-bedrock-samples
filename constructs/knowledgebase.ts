@@ -148,7 +148,7 @@ export class KnowledgeBase extends Construct {
     */
     const virginInitFn = new NodejsFunction(this, `${props.prefix}-${props.account}-virgin-init-fn-${props.stage}`, {
       functionName: `${props.prefix}-${props.account}-virgin-init-fn-${props.stage}`,
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       timeout: Duration.seconds(900),
       memorySize: 512,
       handler: 'handler',

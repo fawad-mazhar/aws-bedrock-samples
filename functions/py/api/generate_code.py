@@ -1,9 +1,10 @@
 #!/usr/bin/python
-# Using Llama 2 Chat 70B for Code generation.
+# Using OpenAI GPT-6.1 Terra for Code generation.
 
 import boto3
 import json
 from botocore.exceptions import ClientError
+from api.converse import get_response_text
 
 def main(event):
     body  = json.loads(event['body']) 
@@ -12,7 +13,7 @@ def main(event):
 
     client = boto3.client("bedrock-runtime")
 
-    model_id = "meta.llama2-70b-chat-v1"
+    model_id = "us.openai.gpt-6.1-terra"
 
     conversation = [
         {
@@ -26,12 +27,11 @@ def main(event):
         response = client.converse(
             modelId=model_id,
             messages=conversation,
-            inferenceConfig={"maxTokens":512,"temperature":0.5,"topP":0.9},
-            additionalModelRequestFields={}
+            inferenceConfig={"maxTokens": 4096}
         )
 
         # Extract and print the response text.
-        response_text = response["output"]["message"]["content"][0]["text"]
+        response_text = get_response_text(response)
         return {
             "body": response_text 
         }

@@ -1,9 +1,10 @@
 #!/usr/bin/python
-# Using Cohere for text interpretation.
+# Using Amazon Ergo 1.0 for text interpretation.
 
 import boto3
 import json
 from botocore.exceptions import ClientError
+from api.converse import get_response_text
 
 def main(event):
     body  = json.loads(event['body']) 
@@ -12,7 +13,7 @@ def main(event):
 
     client = boto3.client("bedrock-runtime")
 
-    model_id = "cohere.command-r-plus-v1:0"
+    model_id = "us.amazon.ergo-1.0"
 
     conversation = [
         {
@@ -26,12 +27,11 @@ def main(event):
         response = client.converse(
             modelId=model_id,
             messages=conversation,
-            inferenceConfig={"temperature":0.3,"topP":0.75},
-            additionalModelRequestFields={"k":0}
+            inferenceConfig={"maxTokens": 4096}
         )
 
         # Extract and print the response text.
-        response_text = response["output"]["message"]["content"][0]["text"]
+        response_text = get_response_text(response)
         return {
             "body": response_text 
         }

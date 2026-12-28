@@ -11,10 +11,11 @@ This project showcases the versatility and power of Amazon Bedrock by applying p
 ## Project Overview
 This project demonstrates how to leverage Amazon Bedrock to integrate and use popular foundation models, including:
 
-  - Claude 3 Sonnet
-  - Cohere
-  - Llama 2
-  - Titan Image Generator
+  - Claude Sonnet 5.6 (text summarization and RAG)
+  - Amazon Ergo 1.0 (text interpretation)
+  - OpenAI GPT-6.1 Terra (code generation)
+  - Stability AI Stable Image Control Structure (image generation)
+  - Amazon Titan Text Embeddings V2 (RAG embeddings)
 
 The models are applied to a variety of tasks, such as:
 
@@ -40,7 +41,7 @@ The solution consists of two main architectural components:
 
 1. Documents are uploaded to S3
 2. Lambda functions process and chunk the documents
-3. Embeddings are generated using Amazon Titan
+3. Embeddings are generated using Amazon Titan Text Embeddings V2
 4. Vectors are stored in OpenSearch Serverless
 5. Query processing is handled by Lambda functions
 6. Foundation models are accessed through Amazon Bedrock
@@ -49,7 +50,7 @@ The solution consists of two main architectural components:
 ## Usage Example
 
 <details>
-  <summary>Generate Image By Using Titan Image Generator G1</summary>
+  <summary>Generate Image By Using Stability AI Stable Image Control Structure</summary>
 
   ```bash
     curl -X POST "$API_URL/generate-image" \
@@ -59,7 +60,7 @@ The solution consists of two main architectural components:
 </details>
 
 <details>
-  <summary>Summarize Text By Using Claude 3 Sonnet</summary>
+  <summary>Summarize Text By Using Claude Sonnet 5.6</summary>
 
   ```bash
     curl -X POST "$API_URL/summarize-text" \
@@ -71,7 +72,7 @@ The solution consists of two main architectural components:
 </details>
 
 <details>
-  <summary>Interperet Text in Multiple Languages Using Cohere</summary>
+  <summary>Interpret Text in Multiple Languages Using Amazon Ergo 1.0</summary>
 
   ```bash
     curl -X POST "$API_URL/interpret-text" \
@@ -81,7 +82,7 @@ The solution consists of two main architectural components:
   ```
 </details>
 <details>
-  <summary>Generate Code Through Llama 2</summary>
+  <summary>Generate Code Through OpenAI GPT-6.1 Terra</summary>
 
   ```bash
     curl -X POST "$API_URL/generate-code" \
@@ -113,9 +114,9 @@ The solution consists of two main architectural components:
   <summary>Pre-requisites</summary>
 
   - AWS CLI Installed & Configured 👉 [Get help here](https://aws.amazon.com/cli/)
-  - Node.js 18.x+
-  - Python 3.8 or later
-  - Docker
+  - Node.js 22.x+
+  - Docker (running, used to bundle the Python Lambda function)
+  - Access to the [models listed above](#project-overview) in your AWS account
   - 🔧 AWS CDK 👉 [Get help here](https://docs.aws.amazon.com/cdk/latest/guide/getting_started.html) 
 </details>
 
@@ -136,6 +137,38 @@ The solution consists of two main architectural components:
   ```bash
   npm run deploy:dev
   ```
+
+  Replace `{profile_name}` in `package.json` with your AWS CLI profile. The stack is deployed to that profile's account.
+
+  The sample documents are uploaded before the S3 trigger exists, so start the first knowledge base sync yourself. Later uploads to `knowledgeBase/` are synced automatically.
+
+  ```bash
+  export AWS_PROFILE=<your-profile> AWS_REGION=us-west-2
+  aws bedrock-agent start-ingestion-job \
+    --knowledge-base-id "$(aws ssm get-parameter --name /hyphy-intel/knowledgeBaseId --query Parameter.Value --output text)" \
+    --data-source-id "$(aws ssm get-parameter --name /hyphy-intel/dataSourceId --query Parameter.Value --output text)"
+  ```
+</details>
+
+<details>
+  <summary>Upgrading a stack that uses Titan Embeddings G1</summary>
+
+  The knowledge base now uses Titan Text Embeddings V2, which produces 1024-dimension vectors instead of 1536. An existing knowledge base and its index are not migrated by a deployment, so destroy the stack and deploy it again. Set the data source to `RETAIN` first, otherwise the old knowledge base gets stuck in `DELETE_UNSUCCESSFUL` and its name can block the new one:
+
+  ```bash
+  export AWS_PROFILE=<your-profile> AWS_REGION=us-west-2 ACCOUNT_ID=<your-account-id>
+  aws bedrock-agent update-data-source \
+    --knowledge-base-id "$(aws ssm get-parameter --name /hyphy-intel/knowledgeBaseId --query Parameter.Value --output text)" \
+    --data-source-id "$(aws ssm get-parameter --name /hyphy-intel/dataSourceId --query Parameter.Value --output text)" \
+    --name hyphy-intel \
+    --data-deletion-policy RETAIN \
+    --data-source-configuration "{\"type\":\"S3\",\"s3Configuration\":{\"bucketArn\":\"arn:aws:s3:::hyphy-intel-$ACCOUNT_ID-kb-dev\",\"inclusionPrefixes\":[\"knowledgeBase/\"]}}"
+
+  npm run destroy:dev
+  npm run deploy:dev
+  ```
+
+  This deletes the S3 buckets and their contents. Back up any documents you have added to the knowledge base bucket first.
 </details>
 
 

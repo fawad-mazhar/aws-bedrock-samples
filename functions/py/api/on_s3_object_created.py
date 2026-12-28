@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# Using Titan Image Generator G1, this generates realistic images from natural language.
+# Starts a knowledge base ingestion job when a document is uploaded to S3.
 
 import json
 import boto3

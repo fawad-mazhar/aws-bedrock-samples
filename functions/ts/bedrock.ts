@@ -5,6 +5,7 @@ import { BedrockAgentClient,
   CreateKnowledgeBaseCommandOutput, 
   DeleteKnowledgeBaseCommand 
 } from '@aws-sdk/client-bedrock-agent';
+import { EMBEDDING_DIMENSIONS } from './openSearch'
 import * as ssm from './ssm'
 
 const AWS_REGION = process.env.AWS_REGION;
@@ -31,6 +32,11 @@ export const createKnowledgeBase = async (params: CreateKnowledgeBaseProps): Pro
           type: 'VECTOR',
           vectorKnowledgeBaseConfiguration: {
             embeddingModelArn: knowledgeBaseEmbeddingModelArn,
+            embeddingModelConfiguration: {
+              bedrockEmbeddingModelConfiguration: {
+                dimensions: EMBEDDING_DIMENSIONS,
+              },
+            },
           },
         },
         storageConfiguration: {
@@ -85,6 +91,8 @@ export const createDataSource = async (params: CreateDataSourceProps) => {
         knowledgeBaseId: knowledgeBaseId,
         clientToken: randomUUID(),
         name: `${prefix}`,
+        // The collection is deleted before the knowledge base, so Bedrock cannot purge the vectors itself.
+        dataDeletionPolicy: 'RETAIN',
         dataSourceConfiguration: {
           type: 'S3',
           s3Configuration: {

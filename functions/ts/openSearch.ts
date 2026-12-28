@@ -4,6 +4,9 @@ import { AwsSigv4Signer } from '@opensearch-project/opensearch/aws'
 
 const AWS_REGION = process.env.AWS_REGION
 
+// Must match the output size of the knowledge base embedding model (Titan Text Embeddings V2).
+export const EMBEDDING_DIMENSIONS = 1024
+
 interface CreateIndexParams {
   host: string;
   prefix: string;
@@ -37,7 +40,7 @@ export const createIndex = async (params: CreateIndexParams) => {
           properties: {
             [`${prefix}-vector`]: {
               type: 'knn_vector',
-              dimension: 1536,
+              dimension: EMBEDDING_DIMENSIONS,
               method: {
                 name: 'hnsw',
                 engine: 'faiss',

@@ -8,11 +8,12 @@
   "keywords": [],
   "author": "Fawad Mazhar",
   "dependencies": {
-    "@aws-sdk/client-bedrock-agent": "^3.543.0",
-    "@aws-sdk/client-opensearchserverless": "^3.540.0",
-    "@aws-sdk/client-ssm": "^3.540.0",
-    "@opensearch-project/opensearch": "^2.6.0",
-    "@types/aws-lambda": "^8.10.96",
+    "@aws-sdk/client-bedrock-agent": "^3.1197.0",
+    "@aws-sdk/client-opensearchserverless": "^3.1197.0",
+    "@aws-sdk/client-ssm": "^3.1197.0",
+    "@aws-sdk/credential-provider-node": "^3.973.2",
+    "@opensearch-project/opensearch": "^3.10.0",
+    "@types/aws-lambda": "^8.10.166",
     "aws-lambda": "^1.0.7"
   }
 }
